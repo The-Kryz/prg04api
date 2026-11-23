@@ -1,0 +1,21 @@
+{
+  "info": {
+    "name": "PRG04API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    { "name": "usuarios/findall", "request": { "method": "GET", "url": "http://localhost:8080/usuarios/findall" } },
+    { "name": "usuarios/findbyid/1", "request": { "method": "GET", "url": "http://localhost:8080/usuarios/findbyid/1" } },
+    { "name": "usuarios/findbyid/999 (404)", "request": { "method": "GET", "url": "http://localhost:8080/usuarios/findbyid/999" } },
+    { "name": "usuarios/save", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Maria Teste\",\n  \"email\": \"maria@teste.com\"\n}" },
+        "url": "http://localhost:8080/usuarios/save" } },
+    { "name": "usuarios/save (400 - e-mail inválido)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"nome\": \"\",\n  \"email\": \"invalido\"\n}" },
+        "url": "http://localhost:8080/usuarios/save" } },
+    { "name": "usuarios/update", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"id\": 1,\n  \"nome\": \"Paulo Atualizado\",\n  \"email\": \"paulo@ifba.edu.br\"\n}" },
+        "url": "http://localhost:8080/usuarios/update" } },
+    { "name": "usuarios/delete/2", "request": { "method": "DELETE", "url": "http://localhost:8080/usuarios/delete/2" } }
+  ]
+}
