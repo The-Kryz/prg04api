@@ -1,17 +1,21 @@
 package br.edu.ifba.prg04api.service;
 
+import br.edu.ifba.prg04api.dto.UsuarioRequestDTO;
+import br.edu.ifba.prg04api.dto.UsuarioResponseDTO;
+import br.edu.ifba.prg04api.dto.UsuarioUpdateRequestDTO;
 import br.edu.ifba.prg04api.entity.Usuario;
+import br.edu.ifba.prg04api.exception.ConflitoException;
+import br.edu.ifba.prg04api.exception.RecursoNaoEncontradoException;
+import br.edu.ifba.prg04api.mapper.UsuarioMapper;
 import br.edu.ifba.prg04api.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
-/** Camada 3: regras de negócio. */
+/** Camada 3: regras de negócio. Recebe e devolve DTOs; a entidade fica restrita a service/repository. */
 @Service
 @RequiredArgsConstructor
 public class UsuarioService implements UsuarioIService {
@@ -19,46 +23,50 @@ public class UsuarioService implements UsuarioIService {
     private static final Logger log = LoggerFactory.getLogger(UsuarioService.class);
 
     private final UsuarioRepository usuarioRepository;
+    private final UsuarioMapper usuarioMapper;
 
     @Override
-    public List<Usuario> findAll() {
-        return usuarioRepository.findAll();
+    public List<UsuarioResponseDTO> findAll() {
+        return usuarioMapper.toResponseList(usuarioRepository.findAll());
     }
 
     @Override
-    public Usuario findById(Long id) {
-        return usuarioRepository.findById(id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado: " + id));
+    public UsuarioResponseDTO findById(Long id) {
+        return usuarioMapper.toResponse(buscarOuFalhar(id));
     }
 
     @Override
-    public Usuario save(Usuario usuario) {
-        if (usuario == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dados do usuário não preenchidos");
+    public UsuarioResponseDTO save(UsuarioRequestDTO dto) {
+        if (usuarioRepository.existsByEmail(dto.email().trim())) {
+            throw new ConflitoException("E-mail já cadastrado: " + dto.email());
         }
-        if (usuario.getId() != null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Usuário já existe (id informado). Use /update");
-        }
-        if (usuarioRepository.existsByEmail(usuario.getEmail())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado");
-        }
-        log.info("Salvando usuário {}", usuario.getEmail());
-        return usuarioRepository.save(usuario);
+        log.info("Salvando usuário {}", dto.email());
+        Usuario salvo = usuarioRepository.save(usuarioMapper.toEntity(dto));
+        return usuarioMapper.toResponse(salvo);
     }
 
     @Override
-    public Usuario update(Usuario usuario) {
-        if (usuario == null || usuario.getId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o id do usuário a atualizar");
-        }
-        Usuario existente = findById(usuario.getId());
-        existente.setNome(usuario.getNome());
-        existente.setEmail(usuario.getEmail());
-        return usuarioRepository.save(existente);
+    public UsuarioResponseDTO update(UsuarioUpdateRequestDTO dto) {
+        Usuario existente = buscarOuFalhar(dto.id()); // 404 se não existir
+
+        // 409 se o e-mail novo já pertence a OUTRO usuário
+        usuarioRepository.findByEmail(dto.email().trim())
+                .filter(outro -> !outro.getId().equals(existente.getId()))
+                .ifPresent(outro -> {
+                    throw new ConflitoException("E-mail já cadastrado: " + dto.email());
+                });
+
+        usuarioMapper.updateEntity(existente, dto);
+        return usuarioMapper.toResponse(usuarioRepository.save(existente));
     }
 
     @Override
     public void delete(Long id) {
-        usuarioRepository.delete(findById(id)); // lança 404 se não existir
+        usuarioRepository.delete(buscarOuFalhar(id)); // 404 se não existir
+    }
+
+    private Usuario buscarOuFalhar(Long id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado: " + id));
     }
 }

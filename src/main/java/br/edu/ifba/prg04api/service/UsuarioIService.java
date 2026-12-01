@@ -1,18 +1,20 @@
 package br.edu.ifba.prg04api.service;
 
-import br.edu.ifba.prg04api.entity.Usuario;
+import br.edu.ifba.prg04api.dto.UsuarioRequestDTO;
+import br.edu.ifba.prg04api.dto.UsuarioResponseDTO;
+import br.edu.ifba.prg04api.dto.UsuarioUpdateRequestDTO;
 
 import java.util.List;
 
 public interface UsuarioIService {
 
-    List<Usuario> findAll();
+    List<UsuarioResponseDTO> findAll();
 
-    Usuario findById(Long id);
+    UsuarioResponseDTO findById(Long id);
 
-    Usuario save(Usuario usuario);
+    UsuarioResponseDTO save(UsuarioRequestDTO dto);
 
-    Usuario update(Usuario usuario);
+    UsuarioResponseDTO update(UsuarioUpdateRequestDTO dto);
 
     void delete(Long id);
 }

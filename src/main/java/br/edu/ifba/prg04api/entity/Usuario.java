@@ -1,16 +1,14 @@
 package br.edu.ifba.prg04api.entity;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Entidade (bean) que transita entre as camadas. NÃO é uma camada.
- * Mesmos campos da tabela da página Admin do front-end (id, nome, e-mail).
+ * Entidade (bean) persistida no banco. NÃO é exposta na API:
+ * a comunicação com o cliente é feita pelos DTOs (pacote dto).
  */
 @Entity
 @Table(name = "usuarios")
@@ -24,11 +22,9 @@ public class Usuario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "O nome é obrigatório")
+    @Column(nullable = false)
     private String nome;
 
-    @NotBlank(message = "O e-mail é obrigatório")
-    @Email(message = "E-mail inválido")
-    @Column(unique = true)
+    @Column(nullable = false, unique = true)
     private String email;
 }
