@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -26,16 +27,19 @@ public class UsuarioService implements UsuarioIService {
     private final UsuarioMapper usuarioMapper;
 
     @Override
+    @Transactional(readOnly = true)
     public List<UsuarioResponseDTO> findAll() {
         return usuarioMapper.toResponseList(usuarioRepository.findAll());
     }
 
     @Override
+    @Transactional(readOnly = true)
     public UsuarioResponseDTO findById(Long id) {
         return usuarioMapper.toResponse(buscarOuFalhar(id));
     }
 
     @Override
+    @Transactional
     public UsuarioResponseDTO save(UsuarioRequestDTO dto) {
         if (usuarioRepository.existsByEmail(dto.email().trim())) {
             throw new ConflitoException("E-mail já cadastrado: " + dto.email());
@@ -46,6 +50,7 @@ public class UsuarioService implements UsuarioIService {
     }
 
     @Override
+    @Transactional
     public UsuarioResponseDTO update(UsuarioUpdateRequestDTO dto) {
         Usuario existente = buscarOuFalhar(dto.id()); // 404 se não existir
 
@@ -61,6 +66,7 @@ public class UsuarioService implements UsuarioIService {
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
         usuarioRepository.delete(buscarOuFalhar(id)); // 404 se não existir
     }

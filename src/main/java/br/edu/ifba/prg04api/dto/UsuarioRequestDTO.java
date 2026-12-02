@@ -11,10 +11,11 @@ import jakarta.validation.constraints.Size;
 public record UsuarioRequestDTO(
 
         @NotBlank(message = "O nome é obrigatório")
-        @Size(max = 120, message = "O nome deve ter no máximo 120 caracteres")
+        @Size(min = 2, max = 120, message = "O nome deve ter entre 2 e 120 caracteres")
         String nome,
 
         @NotBlank(message = "O e-mail é obrigatório")
         @Email(message = "E-mail inválido")
+        @Size(max = 150, message = "O e-mail deve ter no máximo 150 caracteres")
         String email) {
 }

@@ -1,6 +1,7 @@
 package br.edu.ifba.prg04api.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Tratamento CENTRALIZADO de exceções: qualquer erro lançado em qualquer controller/service
@@ -36,13 +38,32 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage(), req, List.of());
     }
 
-    /** Falha no @Valid do corpo: devolve um item por campo inválido. */
+    @ExceptionHandler(RegraNegocioException.class)
+    public ResponseEntity<ApiError> handleRegraNegocio(RegraNegocioException ex, HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), req, List.of());
+    }
+
+    /** Falha no @Valid do corpo: devolve um item por campo inválido identificando campo e motivo. */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidacao(MethodArgumentNotValidException ex, HttpServletRequest req) {
-        List<String> erros = ex.getBindingResult().getFieldErrors().stream()
-                .map(f -> f.getField() + ": " + f.getDefaultMessage())
+        List<String> erros = Stream.concat(
+                        ex.getBindingResult().getFieldErrors().stream()
+                                .map(f -> f.getField() + ": " + f.getDefaultMessage()),
+                        ex.getBindingResult().getGlobalErrors().stream()
+                                .map(g -> g.getObjectName() + ": " + g.getDefaultMessage()))
+                .sorted()
                 .toList();
-        return build(HttpStatus.BAD_REQUEST, "Dados inválidos", req, erros);
+        return build(HttpStatus.BAD_REQUEST, "Erro de validação nos campos enviados", req, erros);
+    }
+
+    /** Falha de validação em parâmetros/variáveis (@Validated / ConstraintViolationException). */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiError> handleConstraintViolation(ConstraintViolationException ex, HttpServletRequest req) {
+        List<String> erros = ex.getConstraintViolations().stream()
+                .map(v -> v.getPropertyPath() + ": " + v.getMessage())
+                .sorted()
+                .toList();
+        return build(HttpStatus.BAD_REQUEST, "Erro de validação nos parâmetros enviados", req, erros);
     }
 
     /** JSON malformado ou ausente. */
